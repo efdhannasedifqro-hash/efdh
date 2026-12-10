@@ -189,7 +189,6 @@
                 </div>
             </div>
 
-            <!-- NUEVA SECCIÓN: EVALUACIONES POR TALLER E INSTITUCIÓN -->
             <div id="sec-evaluaciones" class="content-section" style="display:none;">
                 <h1>⭐ Evaluaciones por Taller e Institución</h1>
                 <p style="color:#666; margin-top:-10px;">Consulta el desempeño percibido por los usuarios y las sugerencias para retroalimentar a cada institución.</p>
@@ -228,7 +227,6 @@
                     </div>
                 </div>
 
-                <!-- COMPARATIVO POR TALLER E INSTITUCIÓN -->
                 <div class="table-card" style="margin-bottom: 25px;">
                     <h2 style="padding: 20px 20px 0; margin:0; font-size:1.15em;">📊 Resumen Comparativo por Taller (Retroalimentación Institucional)</h2>
                     <table>
@@ -246,20 +244,17 @@
                     </table>
                 </div>
 
-                <!-- DESGLOSE POR RUBRO EVALUADO -->
                 <div style="background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px;">
                     <h2 style="margin:0 0 5px 0; font-size:1.15em;">📋 Desglose de Calificaciones por Rubro</h2>
                     <small style="color:#777;">Promedios calculados sobre las encuestas filtradas actualmente.</small>
                     <div id="eval-rubros-container" class="eval-rubro-grid"></div>
                 </div>
 
-                <!-- SUGERENCIAS DE OTROS TALLERES -->
                 <div style="background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px;">
                     <h2 style="margin:0 0 10px 0; font-size:1.15em;">💡 Otros Talleres Solicitados / Comentarios de Usuarios</h2>
                     <div id="eval-comentarios-container" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
                 </div>
 
-                <!-- DETALLE INDIVIDUAL DE EVALUACIONES -->
                 <div class="table-card">
                     <h2 style="padding: 20px 20px 0; margin:0; font-size:1.15em;">📝 Evaluaciones Individuales de Usuarios</h2>
                     <table>
@@ -324,6 +319,18 @@
                     </table>
                 </div>
             </div>
+
+            <div id="sec-asistencias" class="content-section" style="display:none;">
+                <h1>📝 Pase de Lista</h1>
+                <div style="background:white; padding:15px; border-radius:12px; border-left: 5px solid var(--secondary); margin-bottom: 20px;">
+                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Seleccionar Taller:</label>
+                    <select id="asis-taller-filtro" onchange="cargarAlumnosAsistencia()"></select>
+                </div>
+                <div class="table-card">
+                    <table><thead><tr><th>Beneficiario</th><th style="text-align:center;">Ses.</th><th style="text-align:center;">Asistencia</th></tr></thead><tbody id="body-asistencias"></tbody></table>
+                </div>
+                <button id="btn-guardar-lista" class="btn-save" onclick="guardarAsistenciasMasivas()" style="display:none;">💾 GUARDAR ASISTENCIAS</button>
+            </div>
         </div>
     </div>
 
@@ -348,7 +355,7 @@
                 <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
                 
                 <div style="font-size: 0.95em; color: #666; text-align: left; padding-left: 10px;">
-                    <p><b>Versión:</b> 1.7 (Build Normativo - 2026)</p>
+                    <p><b>Versión:</b> 1.7.1 (Build Normativo - 2026)</p>
                     <p><b>Arquitectura:</b> Ecosistema Serverless y PWA</p>
                     <p><b>Cumplimiento Normativo:</b> Arts. 17, 32, 34 y 50 (SSTI-SF)</p>
                 </div>
@@ -414,7 +421,7 @@
                     document.getElementById('user-display').innerText = escapeHTML(user.nombre);
                     document.getElementById('role-display').innerText = escapeHTML(user.rol);
                     
-                    if(user.rol === 'Tallerista') { 
+                    if(String(user.rol || '').trim().toLowerCase() === 'tallerista') { 
                         document.getElementById('menu-admin-only').style.display = 'none'; 
                         cambiarSeccion('asistencias'); 
                     } else { 
@@ -439,20 +446,29 @@
             document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active', 'active-asis'));
             const tab = document.getElementById('tab-' + sec);
             if(tab) tab.classList.add(sec === 'asistencias' ? 'active-asis' : 'active');
-            cargarDatos();
-            if(sec === 'asistencias') cargarCatalogosFiltro();
+            if(sec === 'asistencias') {
+                cargarCatalogosFiltro();
+            } else {
+                cargarDatos();
+            }
         }
 
         async function cargarDatos() {
-            const [resInscritos, resTalleres] = await Promise.all([
-                fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`),
-                fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres&nocache=${new Date().getTime()}`)
-            ]);
-            inscritosGlobal = await resInscritos.json();
-            talleresCatalogoGlobal = await resTalleres.json();
-            renderizarTablas();
-            prepararFiltrosEvaluaciones();
-            renderizarEvaluacionesTaller();
+            try {
+                const [resInscritos, resTalleres] = await Promise.all([
+                    fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`),
+                    fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres&nocache=${new Date().getTime()}`)
+                ]);
+                const dataInscritos = await resInscritos.json();
+                const dataTalleres = await resTalleres.json();
+                if (Array.isArray(dataInscritos)) inscritosGlobal = dataInscritos;
+                if (Array.isArray(dataTalleres)) talleresCatalogoGlobal = dataTalleres;
+                renderizarTablas();
+                prepararFiltrosEvaluaciones();
+                renderizarEvaluacionesTaller();
+            } catch (e) {
+                console.error("Error cargando datos:", e);
+            }
         }
 
         function procesarFechaFuerte(fechaStr) {
@@ -664,7 +680,7 @@
                 </tr>
             `).join('') || '<tr><td colspan="4" style="text-align:center">No hay registros rechazados</td></tr>';
 
-            if(usuarioLogueado.rol === 'Administrador') renderizarCatalogosDesdeCache();
+            if(String(usuarioLogueado.rol || '').trim().toLowerCase() === 'administrador') renderizarCatalogosDesdeCache();
         }
 
         function renderizarCatalogosDesdeCache() {
@@ -765,7 +781,6 @@
                 { key: 'aplicacion', label: 'Aplicación Práctica' }
             ];
 
-            // Tabla comparativa por taller (siempre muestra todos o los de la institución filtrada)
             const talleresAgrupados = {};
             todasEvaluaciones.forEach(al => {
                 const tName = al.taller || "Sin taller";
@@ -810,7 +825,6 @@
                 </tr>`;
             }).join('') || '<tr><td colspan="6" style="text-align:center">Aún no hay evaluaciones registradas.</td></tr>';
 
-            // Filtrado activo para tarjetas superiores, rubros, comentarios y lista individual
             const filtradas = todasEvaluaciones.filter(al => {
                 const okTaller = (tallerFiltro === "TODOS" || al.taller === tallerFiltro);
                 const okInst = (instFiltro === "TODAS" || obtenerInstitucionDeTaller(al.taller) === instFiltro);
@@ -879,7 +893,6 @@
             document.getElementById('eval-stat-escala').innerText = conteoGlobal > 0 ? `Promedio (Escala /${maxGlobal})` : "Promedio General";
             document.getElementById('eval-stat-recomienda').innerText = totalRecGlobal > 0 ? `${Math.round((siGlobal / totalRecGlobal) * 100)}%` : "0%";
 
-            // Comentarios / Otros talleres solicitados
             const sugerencias = filtradas
                 .filter(al => al.otro_taller && String(al.otro_taller).trim() !== "" && String(al.otro_taller).trim().toLowerCase() !== "ninguno" && String(al.otro_taller).trim().toLowerCase() !== "no")
                 .map(al => `<div style="background:#f8f9fa; border:1px solid #e1e8f0; border-left:4px solid var(--secondary); padding:8px 12px; border-radius:8px; font-size:0.88em;">
@@ -890,7 +903,6 @@
                 ? sugerencias.join('')
                 : '<small style="color:#888;">Sin sugerencias adicionales registradas en este filtro.</small>';
 
-            // Tabla individual
             document.getElementById('body-eval-individuales').innerHTML = filtradas.map(al => `
                 <tr>
                     <td><small>${escapeHTML(al.encuesta_fecha || '-')}</small></td>
@@ -1208,17 +1220,32 @@
         }
 
         async function cargarCatalogosFiltro() {
-            const talleres = talleresCatalogoGlobal.length > 0
-                ? talleresCatalogoGlobal
-                : await (await fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres`)).json();
             const select = document.getElementById('asis-taller-filtro');
-            if(usuarioLogueado.rol === 'Administrador') {
-                select.innerHTML = '<option value="">-- Seleccionar Taller --</option>' + talleres.map(t => `<option value="${escapeHTML(t.nombre)}">${escapeHTML(t.nombre)}</option>`).join('');
+            const tbody = document.getElementById('body-asistencias');
+            if (!select) return;
+
+            select.innerHTML = '<option value="">Cargando talleres...</option>';
+            try {
+                const res = await fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres&nocache=${new Date().getTime()}`);
+                const data = await res.json();
+                if (Array.isArray(data)) talleresCatalogoGlobal = data;
+            } catch (e) {
+                console.error("Error cargando talleres para pase de lista:", e);
+            }
+
+            const talleres = talleresCatalogoGlobal;
+            const esAdmin = String(usuarioLogueado.rol || '').trim().toLowerCase() === 'administrador';
+
+            if (esAdmin) {
+                select.innerHTML = '<option value="">-- Seleccionar Taller --</option>' +
+                    talleres.map(t => `<option value="${escapeHTML(t.nombre)}">${escapeHTML(t.nombre)}</option>`).join('');
                 select.disabled = false;
+                if (tbody) tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#777;">Selecciona un taller para cargar la lista.</td></tr>';
             } else {
-                const miT = talleres.find(t => t.id == usuarioLogueado.taller_id);
+                const miT = talleres.find(t => String(t.id) === String(usuarioLogueado.taller_id));
                 const n = miT ? miT.nombre : "Sin taller";
-                select.innerHTML = `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`; select.disabled = true;
+                select.innerHTML = `<option value="${escapeHTML(n)}">${escapeHTML(n)}</option>`;
+                select.disabled = true;
                 cargarAlumnosAsistencia();
             }
         }
@@ -1226,21 +1253,43 @@
         async function cargarAlumnosAsistencia() {
             const taller = document.getElementById('asis-taller-filtro').value;
             const tbody = document.getElementById('body-asistencias');
-            if(!taller) return;
+            const btnGuardar = document.getElementById('btn-guardar-lista');
+            if (!tbody) return;
+
+            if (!taller) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:#777;">Selecciona un taller para cargar la lista.</td></tr>';
+                if (btnGuardar) btnGuardar.style.display = 'none';
+                return;
+            }
+
             tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Actualizando...</td></tr>';
-            const res = await fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`);
-            inscritosGlobal = await res.json();
-            const activos = inscritosGlobal.filter(al => al.taller === taller && al.validado === "Sí" && parseInt(al.asistencias || 0) < 8);
-            
-            tbody.innerHTML = activos.map(al => `
-                <tr>
-                    <td><b>${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)} ${escapeHTML(al.materno)}</b><br><small>${escapeHTML(al.folio)}</small></td>
-                    <td style="text-align:center;">${escapeHTML(al.asistencias)}/8</td>
-                    <td style="text-align:center;"><input type="checkbox" class="check-asis" data-folio="${escapeHTML(al.folio)}"></td>
-                </tr>
-            `).join('') || '<tr><td colspan="3">Sin alumnos</td></tr>';
-            
-            document.getElementById('btn-guardar-lista').style.display = activos.length ? 'block' : 'none';
+
+            try {
+                const res = await fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`);
+                const data = await res.json();
+                if (Array.isArray(data)) inscritosGlobal = data;
+
+                const tallerLimpio = String(taller).trim().toLowerCase();
+                const activos = inscritosGlobal.filter(al => {
+                    const mismoTaller = String(al.taller || '').trim().toLowerCase() === tallerLimpio;
+                    const validadoOk = String(al.validado || '').trim().toLowerCase() === 'sí' || String(al.validado || '').trim().toLowerCase() === 'si';
+                    const sesiones = parseInt(al.asistencias || 0, 10) || 0;
+                    return mismoTaller && validadoOk && sesiones < 8;
+                });
+
+                tbody.innerHTML = activos.map(al => `
+                    <tr>
+                        <td><b>${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)} ${escapeHTML(al.materno)}</b><br><small>${escapeHTML(al.folio)}</small></td>
+                        <td style="text-align:center;">${escapeHTML(al.asistencias || 0)}/8</td>
+                        <td style="text-align:center;"><input type="checkbox" class="check-asis" data-folio="${escapeHTML(al.folio)}"></td>
+                    </tr>
+                `).join('') || '<tr><td colspan="3" style="text-align:center;">Sin alumnos activos en este taller</td></tr>';
+
+                if (btnGuardar) btnGuardar.style.display = activos.length ? 'block' : 'none';
+            } catch (e) {
+                console.error("Error cargando alumnos de asistencia:", e);
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; color:var(--danger);">Error al cargar alumnos. Intenta de nuevo.</td></tr>';
+            }
         }
 
         async function guardarAsistenciasMasivas() {
