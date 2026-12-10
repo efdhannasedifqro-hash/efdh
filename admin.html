@@ -48,11 +48,17 @@
         .search-box-container { margin: 0 auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
         .result-code-box { margin-top: 20px; background: #f8f9fa; padding: 15px; border-radius: 8px; border-left: 5px solid var(--primary); display: none; }
 
-        /* ESTADÍSTICAS */
+        /* ESTADÍSTICAS Y EVALUACIONES */
         .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 15px; margin-bottom: 30px; }
         .stat-card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid var(--primary); }
         .stat-card h3 { margin: 0; color: var(--primary); font-size: 2rem; }
         .stat-card p { margin: 5px 0 0; color: #666; font-weight: bold; font-size: 0.75rem; text-transform: uppercase; }
+
+        .eval-rubro-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; margin-top: 15px; }
+        .eval-rubro-card { background: #f8f9fa; padding: 15px; border-radius: 10px; border: 1px solid #e9ecef; }
+        .eval-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 6px; overflow: hidden; margin-top: 8px; }
+        .eval-bar-fill { height: 100%; background: var(--secondary); border-radius: 6px; transition: width 0.4s ease; }
+        .eval-chip { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.78em; font-weight: 600; margin: 2px; background: #eef2ff; color: var(--primary); }
 
         /* MODALES */
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 20000; justify-content: center; align-items: center; }
@@ -117,6 +123,7 @@
                 <div id="tab-rechazados" class="nav-btn" onclick="cambiarSeccion('rechazados')">🚫 Rechazados</div>
                 <div id="tab-verificador" class="nav-btn" onclick="cambiarSeccion('verificador')" style="background:#eef2ff;">🔍 Validar Códigos</div>
                 <div id="tab-catalogos" class="nav-btn" onclick="cambiarSeccion('catalogos')">🏫 Talleres</div>
+                <div id="tab-evaluaciones" class="nav-btn" onclick="cambiarSeccion('evaluaciones')" style="color: var(--purple); font-weight: bold;">⭐ Evaluaciones</div>
                 <div id="tab-stats" class="nav-btn" onclick="cambiarSeccion('stats')" style="color: var(--secondary); font-weight: bold;">📈 Estadísticas</div>
                 <div id="tab-buscar" class="nav-btn" onclick="cambiarSeccion('buscar')" style="color: #2980b9; font-weight: bold;">🔎 Buscar Registro</div>
             </div>
@@ -182,16 +189,93 @@
                 </div>
             </div>
 
-            <div id="sec-asistencias" class="content-section" style="display:none;">
-                <h1>📝 Pase de Lista</h1>
-                <div style="background:white; padding:15px; border-radius:12px; border-left: 5px solid var(--secondary); margin-bottom: 20px;">
-                    <label style="font-weight:bold; display:block; margin-bottom:5px;">Seleccionar Taller:</label>
-                    <select id="asis-taller-filtro" onchange="cargarAlumnosAsistencia()"></select>
+            <!-- NUEVA SECCIÓN: EVALUACIONES POR TALLER E INSTITUCIÓN -->
+            <div id="sec-evaluaciones" class="content-section" style="display:none;">
+                <h1>⭐ Evaluaciones por Taller e Institución</h1>
+                <p style="color:#666; margin-top:-10px;">Consulta el desempeño percibido por los usuarios y las sugerencias para retroalimentar a cada institución.</p>
+
+                <div style="background:white; padding:20px; border-radius:12px; border-left: 5px solid var(--purple); margin-bottom: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 15px;">
+                    <div>
+                        <label style="font-weight:bold; color:var(--purple); display:block; margin-bottom:5px;">🏫 Filtrar por Taller:</label>
+                        <select id="filtro-eval-taller" onchange="renderizarEvaluacionesTaller()" style="margin-top:0;">
+                            <option value="TODOS">-- TODOS LOS TALLERES EVALUADOS --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="font-weight:bold; color:var(--purple); display:block; margin-bottom:5px;">🏢 Filtrar por Institución:</label>
+                        <select id="filtro-eval-institucion" onchange="renderizarEvaluacionesTaller()" style="margin-top:0;">
+                            <option value="TODAS">-- TODAS LAS INSTITUCIONES --</option>
+                        </select>
+                    </div>
                 </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card" style="border-bottom-color: var(--purple);">
+                        <h3 id="eval-stat-total" style="color:var(--purple);">0</h3>
+                        <p>Evaluaciones Recibidas</p>
+                    </div>
+                    <div class="stat-card" style="border-bottom-color: var(--secondary);">
+                        <h3 id="eval-stat-promedio" style="color:var(--secondary);">-</h3>
+                        <p id="eval-stat-escala">Promedio General</p>
+                    </div>
+                    <div class="stat-card" style="border-bottom-color: #27ae60;">
+                        <h3 id="eval-stat-recomienda" style="color:#27ae60;">0%</h3>
+                        <p>Lo Recomendarían</p>
+                    </div>
+                    <div class="stat-card" style="border-bottom-color: var(--primary);">
+                        <h3 id="eval-stat-institucion" style="color:var(--primary); font-size: 1.15rem; line-height: 2.2rem;">Todas</h3>
+                        <p>Institución Impartidora</p>
+                    </div>
+                </div>
+
+                <!-- COMPARATIVO POR TALLER E INSTITUCIÓN -->
+                <div class="table-card" style="margin-bottom: 25px;">
+                    <h2 style="padding: 20px 20px 0; margin:0; font-size:1.15em;">📊 Resumen Comparativo por Taller (Retroalimentación Institucional)</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Taller</th>
+                                <th>Institución que Imparte</th>
+                                <th style="text-align:center;">Encuestas</th>
+                                <th style="text-align:center;">Promedio</th>
+                                <th style="text-align:center;">Recomendación</th>
+                                <th style="text-align:center;">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="body-eval-resumen-talleres"></tbody>
+                    </table>
+                </div>
+
+                <!-- DESGLOSE POR RUBRO EVALUADO -->
+                <div style="background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px;">
+                    <h2 style="margin:0 0 5px 0; font-size:1.15em;">📋 Desglose de Calificaciones por Rubro</h2>
+                    <small style="color:#777;">Promedios calculados sobre las encuestas filtradas actualmente.</small>
+                    <div id="eval-rubros-container" class="eval-rubro-grid"></div>
+                </div>
+
+                <!-- SUGERENCIAS DE OTROS TALLERES -->
+                <div style="background:white; padding:20px; border-radius:12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 25px;">
+                    <h2 style="margin:0 0 10px 0; font-size:1.15em;">💡 Otros Talleres Solicitados / Comentarios de Usuarios</h2>
+                    <div id="eval-comentarios-container" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+                </div>
+
+                <!-- DETALLE INDIVIDUAL DE EVALUACIONES -->
                 <div class="table-card">
-                    <table><thead><tr><th>Beneficiario</th><th style="text-align:center;">Ses.</th><th style="text-align:center;">Asistencia</th></tr></thead><tbody id="body-asistencias"></tbody></table>
+                    <h2 style="padding: 20px 20px 0; margin:0; font-size:1.15em;">📝 Evaluaciones Individuales de Usuarios</h2>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Beneficiario / Folio</th>
+                                <th>Taller</th>
+                                <th>Calificaciones</th>
+                                <th>¿Recomienda?</th>
+                                <th>Detalle</th>
+                            </tr>
+                        </thead>
+                        <tbody id="body-eval-individuales"></tbody>
+                    </table>
                 </div>
-                <button id="btn-guardar-lista" class="btn-save" onclick="guardarAsistenciasMasivas()" style="display:none;">💾 GUARDAR ASISTENCIAS</button>
             </div>
 
             <div id="sec-stats" class="content-section" style="display:none;">
@@ -264,7 +348,7 @@
                 <hr style="border: 0; border-top: 1px solid #eee; margin: 20px 0;">
                 
                 <div style="font-size: 0.95em; color: #666; text-align: left; padding-left: 10px;">
-                    <p><b>Versión:</b> 1.6 (Build Normativo - 2026)</p>
+                    <p><b>Versión:</b> 1.7 (Build Normativo - 2026)</p>
                     <p><b>Arquitectura:</b> Ecosistema Serverless y PWA</p>
                     <p><b>Cumplimiento Normativo:</b> Arts. 17, 32, 34 y 50 (SSTI-SF)</p>
                 </div>
@@ -280,7 +364,6 @@
     </div>
 
     <script>
-        // Función quirúrgica para neutralizar inyección de código XSS en el DOM
         function escapeHTML(str) {
             if (str === null || str === undefined) return '';
             return String(str)
@@ -291,9 +374,9 @@
                 .replace(/'/g, '&#039;');
         }
 
-        /*const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxIqnneU9iTy44ipLbkumNkzDYrsS_kg4IQavAw9TKBSOPY0PjGiy19HSvRLDDBVKVfAA/exec';*/
         const URL_APPS_SCRIPT = 'https://script.google.com/macros/s/AKfycbxEURBRvXXXhyuOQV0qGdz3pJYCPvofX5QhIfulOchDiFNtBc58CngL93bibF8hpxKq7g/exec';
         let inscritosGlobal = [];
+        let talleresCatalogoGlobal = [];
         let usuarioLogueado = {};
         let miGrafica = null;
 
@@ -349,7 +432,7 @@
         }
 
         function cambiarSeccion(sec) {
-            ['nuevas', 'activos', 'terminados', 'rechazados', 'verificador', 'buscar', 'catalogos', 'asistencias', 'stats'].forEach(s => {
+            ['nuevas', 'activos', 'terminados', 'rechazados', 'verificador', 'buscar', 'catalogos', 'evaluaciones', 'asistencias', 'stats'].forEach(s => {
                 const el = document.getElementById('sec-' + s);
                 if(el) el.style.display = s === sec ? 'block' : 'none';
             });
@@ -361,9 +444,15 @@
         }
 
         async function cargarDatos() {
-            const res = await fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`);
-            inscritosGlobal = await res.json();
+            const [resInscritos, resTalleres] = await Promise.all([
+                fetch(`${URL_APPS_SCRIPT}?accion=admin_listar_inscritos&nocache=${new Date().getTime()}`),
+                fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres&nocache=${new Date().getTime()}`)
+            ]);
+            inscritosGlobal = await resInscritos.json();
+            talleresCatalogoGlobal = await resTalleres.json();
             renderizarTablas();
+            prepararFiltrosEvaluaciones();
+            renderizarEvaluacionesTaller();
         }
 
         function procesarFechaFuerte(fechaStr) {
@@ -388,9 +477,7 @@
         function renderizarTablas() {
             const selectorMes = document.getElementById('filtro-mes-stats');
             if (selectorMes && selectorMes.options.length === 1) {
-                
                 const mesesDisponibles = [...new Set(inscritosGlobal.map(al => procesarFechaFuerte(al.fecha_registro)))].filter(m => m).sort().reverse();
-
                 const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
                 
                 mesesDisponibles.forEach(m => {
@@ -485,7 +572,6 @@
             const talleresUnicos = [...new Set(setPersonasActivas.map(al => al.taller))];
             
             document.getElementById('body-stats-taller').innerHTML = talleresUnicos.map(t => {
-                
                 let inscritosObj = [];
                 let cursandoObj = [];
                 let terminadosObj = [];
@@ -543,12 +629,6 @@
                 </tr>`;
             }).join('') || '<tr><td colspan="5" style="text-align:center">Sin actividad en este periodo</td></tr>';
 
-            const talleresActivos = inscritosGlobal.filter(t => t.estatus !== 'INACTIVO');
-            const institucionesUnicas = new Set();
-            talleresActivos.forEach(t => { if (t.impartido_por) institucionesUnicas.add(t.impartido_por.trim()); });
-            const elStat = document.getElementById('stat-inst');
-            if (elStat) elStat.innerText = institucionesUnicas.size;
-
             renderizarTablasGestionAdmin(); 
         }
 
@@ -570,7 +650,7 @@
 
             document.getElementById('body-terminados').innerHTML = terminados.map(al => {
                 const esGraduado = (al.estatus === "Evaluación Recibida");
-                return `<tr><td>${escapeHTML(al.folio)}</td><td>${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)}</td><td>${escapeHTML(al.taller)}</td><td><span class="status-pill ${esGraduado ? 'pill-active' : 'val-no'}">${esGraduado ? "✅ Finalizado" : "⏳ Pendiente Encuesta"}</span></td><td><button class="btn-action" onclick="abrirExpediente('${escapeHTML(al.folio)}', 'terminado')">Ver Expediente</button></td></tr>`
+                return `<tr><td>${escapeHTML(al.folio)}</td><td>${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)}</td><td>${escapeHTML(al.taller)}</td><td><span class="status-pill ${esGraduado ? 'val-si' : 'val-no'}">${esGraduado ? "✅ Finalizado" : "⏳ Pendiente Encuesta"}</span></td><td><button class="btn-action" onclick="abrirExpediente('${escapeHTML(al.folio)}', 'terminado')">Ver Expediente</button></td></tr>`
             }).join('') || '<tr><td colspan="5" style="text-align:center">Sin terminados</td></tr>';
 
             document.getElementById('body-rechazados').innerHTML = rechazados.map(al => `
@@ -584,7 +664,252 @@
                 </tr>
             `).join('') || '<tr><td colspan="4" style="text-align:center">No hay registros rechazados</td></tr>';
 
-            if(usuarioLogueado.rol === 'Administrador') obtenerDatosCatalogos();
+            if(usuarioLogueado.rol === 'Administrador') renderizarCatalogosDesdeCache();
+        }
+
+        function renderizarCatalogosDesdeCache() {
+            document.getElementById('body-catalogos').innerHTML = talleresCatalogoGlobal.map((item, idx) => `<tr><td><b>${escapeHTML(item.id)}</b></td><td>${escapeHTML(item.nombre)}</td><td>${escapeHTML(item.impartido_por || '-')}</td><td><span class="status-pill ${item.estatus === 'ACTIVO' ? 'val-si' : 'val-no'}">${escapeHTML(item.estatus)}</span></td><td><button class="btn-action" onclick="alternarTaller('${escapeHTML(item.estatus)}', ${idx + 2})">Alternar</button></td></tr>`).join('');
+
+            const talleresActivos = talleresCatalogoGlobal.filter(t => t.estatus === 'ACTIVO');
+            const institucionesUnicas = new Set();
+            talleresActivos.forEach(t => {
+                if (t.impartido_por && t.impartido_por.trim() !== "") {
+                    institucionesUnicas.add(t.impartido_por.trim());
+                }
+            });
+            const elStat = document.getElementById('stat-inst');
+            if (elStat) elStat.innerText = institucionesUnicas.size;
+        }
+
+        // --- MÓDULO DE EVALUACIONES POR TALLER E INSTITUCIÓN ---
+        function obtenerInstitucionDeTaller(nombreTaller) {
+            if (!nombreTaller) return "No especificada";
+            const tClean = nombreTaller.trim().toLowerCase();
+            const encontrado = talleresCatalogoGlobal.find(t =>
+                t.nombre && (t.nombre.trim().toLowerCase() === tClean || tClean.includes(t.nombre.trim().toLowerCase()) || t.nombre.trim().toLowerCase().includes(tClean))
+            );
+            return (encontrado && encontrado.impartido_por && encontrado.impartido_por.trim() !== "")
+                ? encontrado.impartido_por.trim()
+                : "Sin institución asignada";
+        }
+
+        function convertirCalificacionAPuntos(valor) {
+            if (valor === null || valor === undefined) return null;
+            const s = String(valor).trim();
+            if (!s) return null;
+
+            const num = parseFloat(s.replace(',', '.'));
+            if (!isNaN(num) && num >= 1 && num <= 10) {
+                return { puntos: num, max: num > 5 ? 10 : 5 };
+            }
+
+            const lower = s.toLowerCase();
+            if (lower.includes("excelente") || lower.includes("muy buen") || lower.includes("siempre") || lower.includes("totalmente")) return { puntos: 5, max: 5 };
+            if (lower.includes("buen") || lower.includes("adecuad") || lower.includes("casi siempre") || lower.includes("de acuerdo")) return { puntos: 4, max: 5 };
+            if (lower.includes("regular") || lower.includes("aceptable") || lower.includes("a veces") || lower.includes("neutral")) return { puntos: 3, max: 5 };
+            if (lower.includes("mal") || lower.includes("deficiente") || lower.includes("poco") || lower.includes("en desacuerdo")) return { puntos: 2, max: 5 };
+            if (lower.includes("pésim") || lower.includes("pesim") || lower.includes("nunca") || lower.includes("nada")) return { puntos: 1, max: 5 };
+
+            return null;
+        }
+
+        function prepararFiltrosEvaluaciones() {
+            const selTaller = document.getElementById('filtro-eval-taller');
+            const selInst = document.getElementById('filtro-eval-institucion');
+            if (!selTaller || !selInst) return;
+
+            const valTallerActual = selTaller.value;
+            const valInstActual = selInst.value;
+
+            const evaluados = inscritosGlobal.filter(al => al.estatus === "Evaluación Recibida" || al.encuesta_fecha);
+            const talleresConEval = [...new Set(evaluados.map(al => al.taller).filter(Boolean))].sort();
+            const institucionesConEval = [...new Set(evaluados.map(al => obtenerInstitucionDeTaller(al.taller)))].sort();
+
+            selTaller.innerHTML = '<option value="TODOS">-- TODOS LOS TALLERES EVALUADOS --</option>' +
+                talleresConEval.map(t => `<option value="${escapeHTML(t)}">${escapeHTML(t)}</option>`).join('');
+
+            selInst.innerHTML = '<option value="TODAS">-- TODAS LAS INSTITUCIONES --</option>' +
+                institucionesConEval.map(inst => `<option value="${escapeHTML(inst)}">${escapeHTML(inst)}</option>`).join('');
+
+            if ([...selTaller.options].some(o => o.value === valTallerActual)) selTaller.value = valTallerActual;
+            if ([...selInst.options].some(o => o.value === valInstActual)) selInst.value = valInstActual;
+        }
+
+        function seleccionarTallerEvaluacion(nombreTaller) {
+            const selTaller = document.getElementById('filtro-eval-taller');
+            const selInst = document.getElementById('filtro-eval-institucion');
+            if (selInst) selInst.value = "TODAS";
+            if (selTaller) {
+                selTaller.value = nombreTaller;
+                renderizarEvaluacionesTaller();
+            }
+        }
+
+        function renderizarEvaluacionesTaller() {
+            const selTaller = document.getElementById('filtro-eval-taller');
+            const selInst = document.getElementById('filtro-eval-institucion');
+            if (!selTaller || !selInst) return;
+
+            const tallerFiltro = selTaller.value;
+            const instFiltro = selInst.value;
+
+            const todasEvaluaciones = inscritosGlobal.filter(al => al.estatus === "Evaluación Recibida" || al.encuesta_fecha);
+
+            const rubrosDef = [
+                { key: 'duracion', label: 'Duración del Taller' },
+                { key: 'desempeno', label: 'Desempeño del Tallerista' },
+                { key: 'estrategias', label: 'Estrategias Didácticas' },
+                { key: 'contenido', label: 'Contenido del Taller' },
+                { key: 'participacion', label: 'Participación' },
+                { key: 'puntualidad', label: 'Puntualidad' },
+                { key: 'aplicacion', label: 'Aplicación Práctica' }
+            ];
+
+            // Tabla comparativa por taller (siempre muestra todos o los de la institución filtrada)
+            const talleresAgrupados = {};
+            todasEvaluaciones.forEach(al => {
+                const tName = al.taller || "Sin taller";
+                const instName = obtenerInstitucionDeTaller(tName);
+                if (instFiltro !== "TODAS" && instName !== instFiltro) return;
+                if (!talleresAgrupados[tName]) {
+                    talleresAgrupados[tName] = { taller: tName, institucion: instName, items: [] };
+                }
+                talleresAgrupados[tName].items.push(al);
+            });
+
+            const resumenBody = document.getElementById('body-eval-resumen-talleres');
+            const listaTalleresAgrupados = Object.values(talleresAgrupados);
+
+            resumenBody.innerHTML = listaTalleresAgrupados.map(grupo => {
+                let suma = 0, conteo = 0, escalaMax = 5, recomSi = 0, recomTotal = 0;
+                grupo.items.forEach(al => {
+                    rubrosDef.forEach(r => {
+                        const conv = convertirCalificacionAPuntos(al[r.key]);
+                        if (conv) {
+                            suma += conv.puntos;
+                            conteo++;
+                            if (conv.max > escalaMax) escalaMax = conv.max;
+                        }
+                    });
+                    if (al.recomendaria) {
+                        recomTotal++;
+                        if (String(al.recomendaria).trim().toLowerCase().startsWith('s')) recomSi++;
+                    }
+                });
+
+                const promTexto = conteo > 0 ? `${(suma / conteo).toFixed(2)} / ${escalaMax}` : "Cualitativo";
+                const porcRecom = recomTotal > 0 ? `${Math.round((recomSi / recomTotal) * 100)}% (${recomSi}/${recomTotal})` : "-";
+
+                return `<tr>
+                    <td><b>${escapeHTML(grupo.taller)}</b></td>
+                    <td><span class="eval-chip">${escapeHTML(grupo.institucion)}</span></td>
+                    <td style="text-align:center;"><b>${grupo.items.length}</b></td>
+                    <td style="text-align:center;"><span class="status-pill val-si">${escapeHTML(promTexto)}</span></td>
+                    <td style="text-align:center;"><b>${escapeHTML(porcRecom)}</b></td>
+                    <td style="text-align:center;"><button class="btn-action" onclick="seleccionarTallerEvaluacion('${escapeHTML(grupo.taller)}')">Ver Detalle</button></td>
+                </tr>`;
+            }).join('') || '<tr><td colspan="6" style="text-align:center">Aún no hay evaluaciones registradas.</td></tr>';
+
+            // Filtrado activo para tarjetas superiores, rubros, comentarios y lista individual
+            const filtradas = todasEvaluaciones.filter(al => {
+                const okTaller = (tallerFiltro === "TODOS" || al.taller === tallerFiltro);
+                const okInst = (instFiltro === "TODAS" || obtenerInstitucionDeTaller(al.taller) === instFiltro);
+                return okTaller && okInst;
+            });
+
+            document.getElementById('eval-stat-total').innerText = filtradas.length;
+
+            if (tallerFiltro !== "TODOS") {
+                document.getElementById('eval-stat-institucion').innerText = obtenerInstitucionDeTaller(tallerFiltro);
+            } else if (instFiltro !== "TODAS") {
+                document.getElementById('eval-stat-institucion').innerText = instFiltro;
+            } else {
+                document.getElementById('eval-stat-institucion').innerText = "Todas";
+            }
+
+            let sumaGlobal = 0, conteoGlobal = 0, maxGlobal = 5, siGlobal = 0, totalRecGlobal = 0;
+
+            const rubrosHTML = rubrosDef.map(r => {
+                let s = 0, c = 0, m = 5;
+                const conteoEtiquetas = {};
+
+                filtradas.forEach(al => {
+                    const valRaw = al[r.key];
+                    if (valRaw && String(valRaw).trim() !== "") {
+                        const etiqueta = String(valRaw).trim();
+                        conteoEtiquetas[etiqueta] = (conteoEtiquetas[etiqueta] || 0) + 1;
+                    }
+                    const conv = convertirCalificacionAPuntos(valRaw);
+                    if (conv) {
+                        s += conv.puntos;
+                        c++;
+                        if (conv.max > m) m = conv.max;
+                        sumaGlobal += conv.puntos;
+                        conteoGlobal++;
+                        if (conv.max > maxGlobal) maxGlobal = conv.max;
+                    }
+                });
+
+                const prom = c > 0 ? (s / c) : 0;
+                const pct = c > 0 ? Math.min(100, Math.round((prom / m) * 100)) : 0;
+                const resumenEtiquetas = Object.entries(conteoEtiquetas)
+                    .map(([k, v]) => `${escapeHTML(k)}: <b>${v}</b>`)
+                    .join(' · ') || 'Sin datos';
+
+                return `<div class="eval-rubro-card">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="font-weight:bold; font-size:0.9em; color:var(--text);">${escapeHTML(r.label)}</span>
+                        <span style="font-weight:bold; color:var(--secondary);">${c > 0 ? prom.toFixed(2) + '/' + m : '-'}</span>
+                    </div>
+                    <div class="eval-bar-bg"><div class="eval-bar-fill" style="width:${pct}%;"></div></div>
+                    <div style="margin-top:8px; font-size:0.78em; color:#666;">${resumenEtiquetas}</div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('eval-rubros-container').innerHTML = rubrosHTML;
+
+            filtradas.forEach(al => {
+                if (al.recomendaria) {
+                    totalRecGlobal++;
+                    if (String(al.recomendaria).trim().toLowerCase().startsWith('s')) siGlobal++;
+                }
+            });
+
+            document.getElementById('eval-stat-promedio').innerText = conteoGlobal > 0 ? (sumaGlobal / conteoGlobal).toFixed(2) : "-";
+            document.getElementById('eval-stat-escala').innerText = conteoGlobal > 0 ? `Promedio (Escala /${maxGlobal})` : "Promedio General";
+            document.getElementById('eval-stat-recomienda').innerText = totalRecGlobal > 0 ? `${Math.round((siGlobal / totalRecGlobal) * 100)}%` : "0%";
+
+            // Comentarios / Otros talleres solicitados
+            const sugerencias = filtradas
+                .filter(al => al.otro_taller && String(al.otro_taller).trim() !== "" && String(al.otro_taller).trim().toLowerCase() !== "ninguno" && String(al.otro_taller).trim().toLowerCase() !== "no")
+                .map(al => `<div style="background:#f8f9fa; border:1px solid #e1e8f0; border-left:4px solid var(--secondary); padding:8px 12px; border-radius:8px; font-size:0.88em;">
+                    <b>${escapeHTML(al.otro_taller)}</b> <small style="color:#888;">(${escapeHTML(al.taller)} - ${escapeHTML(al.nombres)})</small>
+                </div>`);
+
+            document.getElementById('eval-comentarios-container').innerHTML = sugerencias.length > 0
+                ? sugerencias.join('')
+                : '<small style="color:#888;">Sin sugerencias adicionales registradas en este filtro.</small>';
+
+            // Tabla individual
+            document.getElementById('body-eval-individuales').innerHTML = filtradas.map(al => `
+                <tr>
+                    <td><small>${escapeHTML(al.encuesta_fecha || '-')}</small></td>
+                    <td><b>${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)}</b><br><small style="color:#888;">${escapeHTML(al.folio)}</small></td>
+                    <td>${escapeHTML(al.taller)}<br><small style="color:var(--purple);">${escapeHTML(obtenerInstitucionDeTaller(al.taller))}</small></td>
+                    <td>
+                        <span class="eval-chip">Desempeño: ${escapeHTML(al.desempeno || '-')}</span>
+                        <span class="eval-chip">Contenido: ${escapeHTML(al.contenido || '-')}</span>
+                        <span class="eval-chip">Estrategias: ${escapeHTML(al.estrategias || '-')}</span>
+                    </td>
+                    <td><b>${escapeHTML(al.recomendaria || '-')}</b></td>
+                    <td><button class="btn-action" style="background:var(--purple);" onclick="abrirModalEvaluacionDirecta('${escapeHTML(al.folio)}')">Ver Completa</button></td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" style="text-align:center">No hay evaluaciones para este filtro.</td></tr>';
+        }
+
+        function abrirModalEvaluacionDirecta(folio) {
+            document.getElementById('modal-detalle').style.display = 'flex';
+            verRespuestas(folio);
         }
 
         function dibujarGrafica(p, c, g, r) {
@@ -776,17 +1101,16 @@
             document.getElementById('modal-detalle').style.display = 'flex';
         }
 
-function verRespuestas(folio) {
+        function verRespuestas(folio) {
             const al = inscritosGlobal.find(a => a.folio === folio);
             if (!al) return;
 
             document.getElementById('modal-titulo').innerText = "Respuestas de Evaluación";
 
-            // Imprimimos el objeto al en consola para depurar si fuera necesario
-            console.log("Datos del alumno:", al);
-
             let contenido = `<div style="padding: 10px; font-size: 0.95em;">
                 <p><b>Folio:</b> ${escapeHTML(al.folio)}</p>
+                <p><b>Beneficiario:</b> ${escapeHTML(al.nombres)} ${escapeHTML(al.paterno)}</p>
+                <p><b>Taller:</b> ${escapeHTML(al.taller)} (${escapeHTML(obtenerInstitucionDeTaller(al.taller))})</p>
                 <p><b>Fecha de respuesta:</b> ${escapeHTML(al.encuesta_fecha || 'No registrada')}</p>
                 <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
                 
@@ -816,7 +1140,6 @@ function verRespuestas(folio) {
             `;
         }
 
-        // Función auxiliar para evitar código repetido y manejar nulos
         function generarCampo(titulo, valor) {
             return `<div style="background: #f8f9fa; padding: 12px; border-radius: 6px; border-left: 4px solid var(--purple);">
                         <span style="display:block; font-size:0.85em; color:#666; margin-bottom:4px;">${escapeHTML(titulo)}</span>
@@ -885,8 +1208,9 @@ function verRespuestas(folio) {
         }
 
         async function cargarCatalogosFiltro() {
-            const res = await fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres`);
-            const talleres = await res.json();
+            const talleres = talleresCatalogoGlobal.length > 0
+                ? talleresCatalogoGlobal
+                : await (await fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres`)).json();
             const select = document.getElementById('asis-taller-filtro');
             if(usuarioLogueado.rol === 'Administrador') {
                 select.innerHTML = '<option value="">-- Seleccionar Taller --</option>' + talleres.map(t => `<option value="${escapeHTML(t.nombre)}">${escapeHTML(t.nombre)}</option>`).join('');
@@ -934,21 +1258,8 @@ function verRespuestas(folio) {
 
         async function obtenerDatosCatalogos() {
             const res = await fetch(`${URL_APPS_SCRIPT}?accion=listar_talleres&t=${new Date().getTime()}`);
-            const data = await res.json();
-            
-            document.getElementById('body-catalogos').innerHTML = data.map((item, idx) => `<tr><td><b>${escapeHTML(item.id)}</b></td><td>${escapeHTML(item.nombre)}</td><td>${escapeHTML(item.impartido_por || '-')}</td><td><span class="status-pill ${item.estatus === 'ACTIVO' ? 'val-si' : 'val-no'}">${escapeHTML(item.estatus)}</span></td><td><button class="btn-action" onclick="alternarTaller('${escapeHTML(item.estatus)}', ${idx + 2})">Alternar</button></td></tr>`).join('');
-
-            const talleresActivos = data.filter(t => t.estatus === 'ACTIVO');
-            const institucionesUnicas = new Set();
-            
-            talleresActivos.forEach(t => {
-                if (t.impartido_por && t.impartido_por.trim() !== "") {
-                    institucionesUnicas.add(t.impartido_por.trim());
-                }
-            });
-
-            const elStat = document.getElementById('stat-inst');
-            if (elStat) elStat.innerText = institucionesUnicas.size;
+            talleresCatalogoGlobal = await res.json();
+            renderizarCatalogosDesdeCache();
         }
 
         async function alternarTaller(estatusActual, filaExcel) {
